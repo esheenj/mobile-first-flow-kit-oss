@@ -43,3 +43,53 @@ test("unsafe-looking messages remain inert string data",()=>{
  const i=newInbox(x);
  assert.equal(i.items[0].message,x[0].message);
 });
+
+test("summary and updates reject the same malformed inbox snapshots",()=>{
+ const inbox=newInbox(input());
+ const invalid=[
+  {...inbox,items:[]},
+  {...inbox,items:Array(9).fill(inbox.items[0])},
+  {...inbox,items:[inbox.items[0],inbox.items[0]]},
+  {...inbox,items:Array(2)},
+  {...inbox,revision:-1},
+  {...inbox,revision:1.5},
+  {...inbox,revision:101},
+  {...inbox,revision:Infinity},
+  {...inbox,revision:undefined},
+  {items:inbox.items},
+  {...inbox,extra:true},
+  Object.assign(Object.create(null),inbox),
+  {...inbox,items:[{...inbox.items[0],status:"sent"}]}
+ ];
+ for(const snapshot of invalid){
+  assert.throws(()=>summarizeInbox(snapshot),NoticeFault);
+  assert.throws(()=>changeInbox(snapshot,"sample-info","SNOOZE"),NoticeFault);
+ }
+ assert.deepEqual(summarizeInbox(inbox),summarizeInbox(newInbox(input())));
+ assert.equal(inbox.revision,0);
+ assert.equal(inbox.items[0].status,"visible");
+});
+
+test("sparse source arrays are rejected rather than constructing invalid inboxes",()=>{
+ assert.throws(()=>newInbox(Array(1)),NoticeFault);
+ const partial=input();delete partial[1];
+ assert.throws(()=>newInbox(partial),NoticeFault);
+});
+
+test("summaries accept both size boundaries and the final revision without mutation",()=>{
+ for(const size of [1,8]){
+  let inbox=newInbox(Array.from({length:size},(_,i)=>({
+   id:`fictional-${i}`,message:"Invented notice",level:"info"
+  })));
+  for(let n=0;n<100;n++)inbox=changeInbox(inbox,"fictional-0",n%2?"RESTORE":"SNOOZE");
+  const before=JSON.stringify(inbox);
+  const summary=summarizeInbox(inbox);
+  assert.equal(summary.visible,size);
+  assert.equal(summary.dismissed+summary.snoozed,0);
+  assert.equal(summary.deliveryAuthority,false);
+  assert(Object.isFrozen(summary));
+  assert.equal(JSON.stringify(inbox),before);
+  assert.throws(()=>changeInbox(inbox,"fictional-0","DISMISS"),/REVISION_LIMIT/);
+ }
+});
+

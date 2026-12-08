@@ -17,7 +17,8 @@ const validateRow=(row)=>{
 export function newInbox(input){
  if(!Array.isArray(input)||input.length===0||input.length>8)throw new NoticeFault("INVALID_INBOX_SIZE");
  const ids=new Set();
- const items=input.map(item=>{
+ // Array.from visits holes too, so a sparse array cannot evade row validation.
+ const items=Array.from(input,item=>{
   if(!plain(item)||Object.keys(item).length!==3||!["id","message","level"].every(k=>Object.hasOwn(item,k)))
    throw new NoticeFault("INVALID_INPUT");
   const row={...item,status:"visible"};
@@ -27,13 +28,18 @@ export function newInbox(input){
  });
  return Object.freeze({items:Object.freeze(items),revision:0});
 }
-export function changeInbox(inbox,id,action){
- if(!plain(inbox)||Object.keys(inbox).length!==2||!Array.isArray(inbox.items)||
+function validateInbox(inbox){
+ if(!plain(inbox)||Object.keys(inbox).length!==2||
+  !["items","revision"].every(k=>Object.hasOwn(inbox,k))||!Array.isArray(inbox.items)||
   inbox.items.length<1||inbox.items.length>8||
   !Number.isInteger(inbox.revision)||inbox.revision<0||inbox.revision>100)
   throw new NoticeFault("INVALID_INBOX");
  const seen=new Set();
  for(const row of inbox.items){validateRow(row);if(seen.has(row.id))throw new NoticeFault("DUPLICATE_ID");seen.add(row.id)}
+ return seen;
+}
+export function changeInbox(inbox,id,action){
+ const seen=validateInbox(inbox);
  if(typeof id!=="string"||!seen.has(id))throw new NoticeFault("UNKNOWN_NOTICE");
  if(!["DISMISS","SNOOZE","RESTORE"].includes(action))throw new NoticeFault("UNKNOWN_ACTION");
  if(inbox.revision===100)throw new NoticeFault("REVISION_LIMIT");
@@ -42,9 +48,9 @@ export function changeInbox(inbox,id,action){
  return Object.freeze({items:Object.freeze(items),revision:inbox.revision+1});
 }
 export function summarizeInbox(inbox){
- if(!plain(inbox)||!Array.isArray(inbox.items))throw new NoticeFault("INVALID_INBOX");
+ validateInbox(inbox);
  const counts={visible:0,dismissed:0,snoozed:0};
- for(const row of inbox.items){validateRow(row);counts[row.status]++;}
+ for(const row of inbox.items)counts[row.status]++;
  return Object.freeze({
   ...counts,
   schema:"fictional-notification-inbox-v1",
@@ -52,3 +58,4 @@ export function summarizeInbox(inbox){
   disclaimer:"Fictional in-app state only; snooze does not set a reminder, timer or push notification."
  });
 }
+
