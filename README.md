@@ -109,3 +109,6 @@ Run `node --test tests/recovery.test.mjs` to inspect deterministic state and hos
 ## Additional hosted tool: Notification UX Lab
 
 [Open the fictional Notification UX Lab](https://esheenj.github.io/mobile-first-flow-kit-oss/notifications.html) to explore local-only in-app message severity, dismissal, snooze state and recovery. The original immutable `src/notifications.mjs` model strictly accepts 1–8 synthetic notices and rejects duplicate IDs, invalid status and forged state. Real Chrome checks exercise the staged browser UI and offline CSP. No actual push notifications, timers, scheduled delivery, account, storage, telemetry, external dependency or network requests. Snoozed means **visually snoozed in the current page only** and does not arrange a reminder. It is a second additional tool in this existing MIT repository, not a new repository.
+
+`summarizeInbox` and `changeInbox` validate the same complete snapshot: 1–8 distinct, valid notices and an integer revision from 0 through 100. Invalid summaries throw `NoticeFault` instead of presenting plausible counts; sparse source arrays are rejected by `newInbox`. Revision 100 remains readable but further updates require starting a new local inbox. These checks validate fictional data shape, not origin, authenticity or delivery.
+
