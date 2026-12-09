@@ -226,5 +226,36 @@ class MobileFlowBrowserTests(unittest.TestCase):
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),320)
         self.assertIn("connect-src 'none'",self.page.locator('meta[http-equiv="Content-Security-Policy"]').get_attribute("content"))
 
+    def test_notification_action_limit_keyboard_reset_and_resume(self):
+        self.page.goto(self.origin+"/notifications.html")
+        self.page.set_viewport_size({"width":320,"height":720})
+        for n in range(99):
+            label=("Restore" if n%2 else "Snooze visually")+" · sample-info"
+            self.page.get_by_role("button",name=label,exact=True).click()
+        status=self.page.locator("#status")
+        expect(status).to_contain_text("2 visible · 1 snoozed · 0 dismissed")
+        expect(status).not_to_contain_text("limit reached")
+        last=self.page.get_by_role("button",name="Restore · sample-info",exact=True)
+        expect(last).to_be_enabled()
+        last.press("Enter")
+        expect(status).to_contain_text("3 visible · 0 snoozed · 0 dismissed")
+        expect(status).to_contain_text("100-action limit reached")
+        expect(status).to_contain_text("Choose Reset fictional inbox")
+        expect(status).to_be_focused()
+        self.assertEqual(self.page.locator("#notices button:disabled").count(),9)
+        reset=self.page.get_by_role("button",name="Reset fictional inbox",exact=True)
+        expect(reset).to_be_enabled()
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),320)
+        # All notice actions leave the native Tab order; Reset is the next control.
+        status.press("Tab")
+        expect(reset).to_be_focused()
+        reset.press("Enter")
+        expect(reset).to_be_focused()
+        expect(status).to_contain_text("3 visible · 0 snoozed · 0 dismissed")
+        expect(status).not_to_contain_text("limit reached")
+        self.page.get_by_role("button",name="Dismiss · sample-alert",exact=True).press("Enter")
+        expect(status).to_contain_text("2 visible · 0 snoozed · 1 dismissed")
+        expect(status).to_be_focused()
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

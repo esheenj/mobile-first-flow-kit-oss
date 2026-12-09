@@ -112,3 +112,5 @@ Run `node --test tests/recovery.test.mjs` to inspect deterministic state and hos
 
 `summarizeInbox` and `changeInbox` validate the same complete snapshot: 1–8 distinct, valid notices and an integer revision from 0 through 100. Invalid summaries throw `NoticeFault` instead of presenting plausible counts; sparse source arrays are rejected by `newInbox`. Revision 100 remains readable but further updates require starting a new local inbox. These checks validate fictional data shape, not origin, authenticity or delivery.
 
+At the shared `INBOX_REVISION_LIMIT` of 100 actions, the browser retains the current counts, explains the limit and disables notice actions. **Reset fictional inbox** remains available to start a fresh local example; keyboard focus returns to Reset, and normal actions become available again. No automatic reset discards the visible state.
+

@@ -1,4 +1,4 @@
-import {newInbox,changeInbox,summarizeInbox} from "./notifications.mjs";
+import {newInbox,changeInbox,summarizeInbox,INBOX_REVISION_LIMIT} from "./notifications.mjs";
 const $=id=>document.getElementById(id);
 const sample=[
  {id:"sample-info",message:"Invented checklist updated",level:"info"},
@@ -9,8 +9,10 @@ let inbox=newInbox(sample);
 function render(){
  $("notices").replaceChildren();
  const counts=summarizeInbox(inbox);
+ const exhausted=inbox.revision>=INBOX_REVISION_LIMIT;
  $("status").textContent=counts.visible+" visible · "+counts.snoozed+" snoozed · "+counts.dismissed+
-   " dismissed (local simulation; no future delivery).";
+   " dismissed (local simulation; no future delivery)."+
+   (exhausted?" "+INBOX_REVISION_LIMIT+"-action limit reached. Choose Reset fictional inbox to start again.":"");
  for(const item of inbox.items){
   const li=document.createElement("li");
   const heading=document.createElement("strong");heading.textContent=item.message;
@@ -20,10 +22,11 @@ function render(){
   for(const [type,label] of [["DISMISS","Dismiss"],["SNOOZE","Snooze visually"],["RESTORE","Restore"]]){
    const button=document.createElement("button");
    button.type="button";button.textContent=label+" · "+item.id;
-   button.disabled=(type==="DISMISS"&&item.status==="dismissed")||
+   button.disabled=exhausted||(type==="DISMISS"&&item.status==="dismissed")||
      (type==="SNOOZE"&&item.status==="snoozed")||
      (type==="RESTORE"&&item.status==="visible");
    button.addEventListener("click",()=>{
+    if(inbox.revision>=INBOX_REVISION_LIMIT)return;
     inbox=changeInbox(inbox,item.id,type);
     render();
     $("status").focus();
