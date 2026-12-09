@@ -5,6 +5,7 @@ export class NoticeFault extends Error {
 const ID=/^[a-z][a-z0-9-]{2,36}$/;
 const LEVEL=new Set(["info","important","urgent"]);
 const STATUSES=new Set(["visible","dismissed","snoozed"]);
+export const INBOX_REVISION_LIMIT=100;
 function plain(o){return !!o&&typeof o==="object"&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype;}
 const validateRow=(row)=>{
  if(!plain(row)||Object.keys(row).length!==4||!["id","message","level","status"].every(k=>Object.hasOwn(row,k)))
@@ -32,7 +33,7 @@ function validateInbox(inbox){
  if(!plain(inbox)||Object.keys(inbox).length!==2||
   !["items","revision"].every(k=>Object.hasOwn(inbox,k))||!Array.isArray(inbox.items)||
   inbox.items.length<1||inbox.items.length>8||
-  !Number.isInteger(inbox.revision)||inbox.revision<0||inbox.revision>100)
+  !Number.isInteger(inbox.revision)||inbox.revision<0||inbox.revision>INBOX_REVISION_LIMIT)
   throw new NoticeFault("INVALID_INBOX");
  const seen=new Set();
  for(const row of inbox.items){validateRow(row);if(seen.has(row.id))throw new NoticeFault("DUPLICATE_ID");seen.add(row.id)}
@@ -42,7 +43,7 @@ export function changeInbox(inbox,id,action){
  const seen=validateInbox(inbox);
  if(typeof id!=="string"||!seen.has(id))throw new NoticeFault("UNKNOWN_NOTICE");
  if(!["DISMISS","SNOOZE","RESTORE"].includes(action))throw new NoticeFault("UNKNOWN_ACTION");
- if(inbox.revision===100)throw new NoticeFault("REVISION_LIMIT");
+ if(inbox.revision===INBOX_REVISION_LIMIT)throw new NoticeFault("REVISION_LIMIT");
  const target=action==="DISMISS"?"dismissed":action==="SNOOZE"?"snoozed":"visible";
  const items=inbox.items.map(item=>Object.freeze(item.id===id?{...item,status:target}:{...item}));
  return Object.freeze({items:Object.freeze(items),revision:inbox.revision+1});
