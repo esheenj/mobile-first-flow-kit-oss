@@ -26,6 +26,7 @@ a{color:LinkText}
 [hidden]{display:none!important}
 #status{border-inline-start:4px solid Highlight;padding:.6rem 1rem}
 #status:focus{outline:3px solid Highlight}
+#trace{padding-inline-start:1.5rem;overflow-wrap:anywhere}
 </style>
 <script type="module" src="./src/recovery-ui.mjs"></script>
 </head>
@@ -56,6 +57,13 @@ a{color:LinkText}
 <button id="fix" type="button" hidden>Correct and try again</button>
 <button id="reset" type="button">Reset</button>
 </div>
+</section>
+<section class="panel" aria-labelledby="trace-title">
+<h2 id="trace-title">3. Inspect accepted transitions</h2>
+<p>Action, previous phase, next phase and attempt number for this local scenario. Rejected actions add no entry. The three-attempt budget bounds the trace to six accepted actions; Reset or changing the scenario clears it.</p>
+<p id="trace-empty">No accepted actions yet.</p>
+<ol id="trace" aria-label="Accepted recovery transitions"></ol>
+<p>This is a disposable in-memory explanation, not authenticated history, persisted evidence or actual network activity.</p>
 </section>
 <section class="panel"><h2>What this demonstrates</h2><p>A deterministic state machine with explicit transitions, a bounded retry budget, non-destructive failure and visible recovery. It is educational UI, not an HTTP retry client, security control or accessibility certification.</p>
 <p><a href="https://github.com/esheenj/mobile-first-flow-kit-oss">Source, model tests and contributions</a></p></section>

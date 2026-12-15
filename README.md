@@ -102,6 +102,8 @@ Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and the machine-
 
 ## Additional hosted tool: Error Recovery Playground
 
+The **Inspect accepted transitions** panel lists each accepted action, prior/next phase and attempt number for the current fictional scenario. Rejected actions add no entry. The existing three-attempt budget permits at most six trace entries; Reset or a scenario change clears them, and reload starts over. This in-memory explanation is not persisted or authenticated evidence of real operations.
+
 The [offline Error Recovery Playground](https://esheenj.github.io/mobile-first-flow-kit-oss/recovery.html) is an original educational browser simulation within this existing repository. It models bounded network retries, validation correction, stale-update conflicts and empty results without requests or stored personal data. It does **not** provide real HTTP retry handling or certify accessibility.
 
 Run `node --test tests/recovery.test.mjs` to inspect deterministic state and hostile-input cases; full `npm test` and staged Chrome checks remain required. GitHub Actions publishing and independently observed external HTTPS reachability are separate evidence gates. The source is MIT licensed with invented data and no extra runtime packages.

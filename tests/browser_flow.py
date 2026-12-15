@@ -185,6 +185,14 @@ class MobileFlowBrowserTests(unittest.TestCase):
     def test_hosted_recovery_scenario_and_bounded_retry(self):
         self.page.goto(self.origin+"/recovery.html")
         expect(self.page.locator("#phase")).to_have_text("Ready")
+        trace=self.page.locator("#trace li")
+        self.assertEqual(trace.count(),0)
+        expect(self.page.locator("#trace-empty")).to_be_visible()
+        # Deliberately invoke a hidden control to probe the model rejection path.
+        self.page.locator("#fail").evaluate("el=>el.click()")
+        expect(self.page.locator("#status")).to_contain_text("Action rejected:")
+        expect(self.page.locator("#phase")).to_have_text("Ready")
+        self.assertEqual(trace.count(),0)
         self.page.locator("#start").click()
         expect(self.page.locator("#phase")).to_have_text("Operation pending")
         self.page.locator("#fail").click()
@@ -195,7 +203,19 @@ class MobileFlowBrowserTests(unittest.TestCase):
             self.page.locator("#fail").click()
         expect(self.page.locator("#retry")).to_be_hidden()
         expect(self.page.locator("#status")).to_contain_text("budget reached")
+        self.assertEqual(trace.all_text_contents(),[
+            "START: ready → running · attempt 1",
+            "FAIL: running → blocked · attempt 1",
+            "RETRY: blocked → running · attempt 2",
+            "FAIL: running → blocked · attempt 2",
+            "RETRY: blocked → running · attempt 3",
+            "FAIL: running → blocked · attempt 3"])
+        self.page.locator("#retry").evaluate("el=>el.click()")
+        expect(self.page.locator("#status")).to_contain_text("RETRY_BUDGET_EXHAUSTED")
+        self.assertEqual(trace.count(),6)
         self.page.locator("#reset").click()
+        self.assertEqual(trace.count(),0)
+        expect(self.page.locator("#trace-empty")).to_be_visible()
         self.page.locator("#scenario").select_option("validation")
         self.page.locator("#start").click()
         self.page.locator("#fail").click()
@@ -204,9 +224,18 @@ class MobileFlowBrowserTests(unittest.TestCase):
         self.page.locator("#fix").click()
         self.page.locator("#success").click()
         expect(self.page.locator("#phase")).to_have_text("Recovered")
+        self.assertEqual(trace.all_text_contents(),[
+            "START: ready → running · attempt 1",
+            "FAIL: running → blocked · attempt 1",
+            "FIX: blocked → running · attempt 2",
+            "SUCCEED: running → done · attempt 2"])
         self.page.set_viewport_size({"width":320,"height":700})
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),320)
         self.assertIn("connect-src 'none'",self.page.locator('meta[http-equiv="Content-Security-Policy"]').get_attribute("content"))
+        self.page.locator("#scenario").select_option("conflict")
+        self.assertEqual(trace.count(),0)
+        expect(self.page.locator("#phase")).to_have_text("Ready")
+        expect(self.page.locator("#trace-empty")).to_be_visible()
 
 
     def test_offline_notification_lab_dismiss_snooze_restore(self):
